@@ -76,36 +76,36 @@ MotorStatePack_t legs_state = {.pack_type = 0x03};   // 电机状态数据包（
 //   pos_offset - 角度零点偏移量 (rad)
 //   inv_wheel  - 轮子反转标志
 Leg_t leg[4] = {
-    // 左前腿 (Leg 0)
+    // 右前腿 (Leg 0)
     {
-        .joint[0] = {.motor = {.motor_id = 1, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = -0.919476f},
-        .joint[1] = {.motor = {.motor_id = 2, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = -10.30426f},
-        .joint[2] = {.motor = {.motor_id = 3, .rs485 = &rs485bus}, .inv_motor = 2.0f/3.0f, .pos_offset = 15.35149f},
-        .wheel = {.motor = {.motor_id = 4, .rs485 = &rs485bus}, .inv_wheel = 1}
-    },
-
-    // 右前腿 (Leg 1)
-    {
-        .joint[0] = {.motor = {.motor_id = 5, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = 0.710782f},
-        .joint[1] = {.motor = {.motor_id = 6, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = 10.213802f},
-        .joint[2] = {.motor = {.motor_id = 7, .rs485 = &rs485bus}, .inv_motor = 2.0f/3.0f, .pos_offset = -15.55437f},
+        .joint[0] = {.motor = {.motor_id = 4, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = -1.053532f},
+        .joint[1] = {.motor = {.motor_id = 5, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = -9.484371f},
+        .joint[2] = {.motor = {.motor_id = 6, .rs485 = &rs485bus}, .inv_motor = 2.0f/3.0f, .pos_offset = 13.455334f},
         .wheel = {.motor = {.motor_id = 8, .rs485 = &rs485bus}, .inv_wheel = 1}
     },
 
-    // 左后腿 (Leg 2)
+    // 左前腿 (Leg 1)
     {
-        .joint[0] = {.motor = {.motor_id = 1, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset =0.828497f},
-        .joint[1] = {.motor = {.motor_id = 2, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset = 9.060572f},
-        .joint[2] = {.motor = {.motor_id = 3, .rs485 = &rs485bus2}, .inv_motor = 2.0f/3.0f, .pos_offset = 15.892584f},
-        .wheel = {.motor = {.motor_id = 4, .rs485 = &rs485bus2}, .inv_wheel = 1}
+        .joint[0] = {.motor = {.motor_id = 1, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = 0.712002f},
+        .joint[1] = {.motor = {.motor_id = 2, .rs485 = &rs485bus}, .inv_motor = 1.0f, .pos_offset = 9.465196f},
+        .joint[2] = {.motor = {.motor_id = 3, .rs485 = &rs485bus}, .inv_motor = 2.0f/3.0f, .pos_offset = -12.967083f},
+        .wheel = {.motor = {.motor_id = 7, .rs485 = &rs485bus}, .inv_wheel = 1}
     },
 
-    // 右后腿 (Leg 3)
+    // 右后后腿 (Leg 2)
     {
-        .joint[0] = {.motor = {.motor_id = 5, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset =  -0.89011f},
-        .joint[1] = {.motor = {.motor_id = 6, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset = -9.162765f},
-        .joint[2] = {.motor = {.motor_id = 7, .rs485 = &rs485bus2}, .inv_motor = 2.0f/3.0f, .pos_offset = -16.010522f},
-        .wheel = {.motor = {.motor_id = 8, .rs485 = &rs485bus2}, .inv_wheel = 1}
+        .joint[0] = {.motor = {.motor_id = 10, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset = 0.906536f},
+        .joint[1] = {.motor = {.motor_id = 11, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset = 9.859791f},
+        .joint[2] = {.motor = {.motor_id = 12, .rs485 = &rs485bus2}, .inv_motor = 2.0f/3.0f, .pos_offset = 16.981039f},
+        .wheel = {.motor = {.motor_id = 14, .rs485 = &rs485bus2}, .inv_wheel = 1}
+    },
+
+    // 左后后腿 (Leg 3)
+    {
+        .joint[0] = {.motor = {.motor_id = 7, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset = -0.600369f},
+        .joint[1] = {.motor = {.motor_id = 8, .rs485 = &rs485bus2}, .inv_motor = 1.0f, .pos_offset = -9.751124f},
+        .joint[2] = {.motor = {.motor_id = 9, .rs485 = &rs485bus2}, .inv_motor = 2.0f/3.0f, .pos_offset = -16.963090f},
+        .wheel = {.motor = {.motor_id = 13, .rs485 = &rs485bus2}, .inv_wheel = 1}
 
 		}};
 
@@ -356,7 +356,7 @@ void MotorRecvTask(void *param) // 从PC接收电机的期望值
             leg[i].joint[j].Kd = 0.1f * (6.33f * 6.33f / (leg[i].joint[j].inv_motor * leg[i].joint[j].inv_motor));
         }
     }
-    xSemaphoreTake(cdc_recv_semphr, 0);
+    xSemaphoreTake(cdc_recv_semphr, portMAX_DELAY);
     while (1)
     {
         if (xSemaphoreTake(cdc_recv_semphr, pdMS_TO_TICKS(100)) != pdPASS) // 发生超时，说明通讯断开

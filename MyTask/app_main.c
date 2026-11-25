@@ -70,7 +70,7 @@ void app_main()
 	WS2812_Init();
 	while(1)
 	{
-		Wheel(hue, &r, &g, &b);
+		// Wheel(hue, &r, &g, &b);
 		WS2812_Ctrl(r,g,b);
 		hue++;
 		vTaskDelay(20);

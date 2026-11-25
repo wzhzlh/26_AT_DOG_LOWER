@@ -89,3 +89,4 @@ install_manifest.txt
 CMakeUserPresets.json
 .ninja_deps
 .ninja_log
+.agents
