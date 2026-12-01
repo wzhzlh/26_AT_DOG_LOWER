@@ -30,7 +30,10 @@ typedef struct {
 typedef struct {
     GO_MotorHandle_t motor;    /**< 轮子电机句柄（RS485 通讯） */
     int8_t inv_wheel;          /**< 轮子方向标志：1-正转，-1-反转 */
+    float exp_rad;             /**< 期望轮子角度 (rad)，用于停车位置保持 */
     float exp_omega;           /**< 期望轮子角速度 (rad/s) */
+    float exp_torque;          /**< 前馈力矩 (N·m) */
+    float Kp;                  /**< 电机侧位置增益 */
     float Kd;                  /**< 电机侧速度增益 */
     float pos_offset;          /**< 上电时电机角度 */
 } Wheel_t;
@@ -64,7 +67,10 @@ typedef struct {
  * @brief 轮子电机的目标值
  */
 typedef struct {
+    float rad;                 /**< 目标轮子角度 (rad)，停车保持用 */
     float omega;               /**< 目标轮子角速度 (rad/s) */
+    float torque;              /**< 前馈力矩 (N·m) */
+    float kp;                  /**< 位置增益 */
     float kd;                  /**< 电机侧速度增益 */
 } WheelTarget_t;
 

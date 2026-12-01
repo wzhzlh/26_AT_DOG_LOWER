@@ -112,8 +112,13 @@ Leg_t leg[4] = {
 static int ControlWheel(int index)
 {
     Wheel_t *wheel = &leg[index].wheel;
-    GoMotorSend(&wheel->motor, 0.0f, wheel->exp_omega * 6.33f * wheel->inv_wheel,
-                0.0f, 0.0f, wheel->Kd);
+    float scale = 6.33f * 6.33f / (wheel->inv_wheel * wheel->inv_wheel);
+    GoMotorSend(&wheel->motor,
+                wheel->exp_torque / 6.33f * wheel->inv_wheel,
+                wheel->exp_omega * 6.33f / wheel->inv_wheel,
+                wheel->exp_rad * 6.33f / wheel->inv_wheel + wheel->pos_offset,
+                wheel->Kp / scale,
+                wheel->Kd / scale);
     int result = GoMotorRecv(&wheel->motor);
     taskENTER_CRITICAL();
     if (result)
@@ -355,6 +360,11 @@ void MotorRecvTask(void *param) // 从PC接收电机的期望值
             leg[i].joint[j].Kp = 0.0f * (6.33f * 6.33f / (leg[i].joint[j].inv_motor * leg[i].joint[j].inv_motor));
             leg[i].joint[j].Kd = 0.1f * (6.33f * 6.33f / (leg[i].joint[j].inv_motor * leg[i].joint[j].inv_motor));
         }
+        leg[i].wheel.exp_rad = 0.0f;
+        leg[i].wheel.exp_omega = 0.0f;
+        leg[i].wheel.exp_torque = 0.0f;
+        leg[i].wheel.Kp = 0.0f;
+        leg[i].wheel.Kd = 0.1f;
     }
     xSemaphoreTake(cdc_recv_semphr, portMAX_DELAY);
     while (1)
@@ -372,7 +382,10 @@ void MotorRecvTask(void *param) // 从PC接收电机的期望值
                     leg[i].joint[j].Kp = 0.0f * (6.33f * 6.33f / (leg[i].joint[j].inv_motor * leg[i].joint[j].inv_motor));
                     leg[i].joint[j].Kd = 0.1f * (6.33f * 6.33f / (leg[i].joint[j].inv_motor * leg[i].joint[j].inv_motor));
                 }
+                leg[i].wheel.exp_rad = 0.0f;
                 leg[i].wheel.exp_omega = 0.0f;
+                leg[i].wheel.exp_torque = 0.0f;
+                leg[i].wheel.Kp = 0.0f;
                 leg[i].wheel.Kd = 0.0f;
             }
             if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15))
@@ -398,7 +411,10 @@ void MotorRecvTask(void *param) // 从PC接收电机的期望值
                 leg[i].joint[j].Kp = legs_target.leg[i].joint[j].kp;
                 leg[i].joint[j].Kd = legs_target.leg[i].joint[j].kd;
             }
+            leg[i].wheel.exp_rad = legs_target.leg[i].wheel.rad;
             leg[i].wheel.exp_omega = legs_target.leg[i].wheel.omega;
+            leg[i].wheel.exp_torque = legs_target.leg[i].wheel.torque;
+            leg[i].wheel.Kp = legs_target.leg[i].wheel.kp;
             leg[i].wheel.Kd = legs_target.leg[i].wheel.kd;
             leg[i].timestamp = legs_target.timestamp;
         }
