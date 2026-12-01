@@ -60,8 +60,8 @@ void app_main()
 
 	/*
 	*/
-	RS485Init(&rs485bus, &huart2, NULL, NULL,dma1_send_buf,dma1_recv_buf);	//该串口拥有硬件流控制脚，所以写NULL表示使用硬件流控制脚
-	RS485Init(&rs485bus2, &huart3, NULL, NULL,dma2_send_buf,dma2_recv_buf);
+	RS485Init(&rs485bus, &huart2, NULL, 0,dma1_send_buf,dma1_recv_buf);	//该串口拥有硬件流控制脚，所以写NULL表示使用硬件流控制脚
+	RS485Init(&rs485bus2, &huart3, NULL, 0,dma2_send_buf,dma2_recv_buf);
 	remote_semaphore =	xSemaphoreCreateBinary();
 	xTaskCreate(MotorControlTask_Front,"MotorComm_Front",256,NULL,6,&unitree_front_task_handle);
 	xTaskCreate(MotorControlTask_Back,"MotorComm_Back",256,NULL,6,&unitree_back_task_handle);

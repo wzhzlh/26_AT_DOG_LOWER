@@ -1,5 +1,5 @@
 #include "WatchDog2.h"
-
+#include "stm32h7xx_hal.h"
 static MyList_t *watchDogList = NULL;
 static TaskHandle_t watchDogTask = NULL;
 static uint32_t watchdog_id = 0;
