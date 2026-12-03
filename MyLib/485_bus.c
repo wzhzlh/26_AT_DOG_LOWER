@@ -1,4 +1,5 @@
 #include "485_bus.h"
+#include "string.h"
 
 void RS485Init(RS485_t *rs_485,UART_HandleTypeDef *huart,GPIO_TypeDef *crtl_port,uint32_t ctrl_pin,uint8_t *send_buffer,uint8_t *recv_buffer)
 {
@@ -13,7 +14,7 @@ void RS485Init(RS485_t *rs_485,UART_HandleTypeDef *huart,GPIO_TypeDef *crtl_port
     rs_485->recv_buffer=recv_buffer;
 }
 
-uint32_t RS485Send(RS485_t *rs485,uint8_t *data,uint32_t size,uint32_t time_out)
+uint32_t RS485Send(RS485_t *rs485,uint8_t* data,uint32_t size,uint32_t time_out)
 {
     memcpy(rs485->send_buffer,data,size);
 		xSemaphoreTake(rs485->send_semphr,0);

@@ -12,7 +12,7 @@ uint32_t GoMotorSend(GO_MotorHandle_t *motor, float torque, float velocity, floa
     motor->send_pack_buffer.vel_k=((double)kd)*1280.0;
     motor->send_pack_buffer.crc=crc_ccitt(0, (uint8_t *)(&motor->send_pack_buffer), sizeof(GOMotor_SendPack_t)-2);
 
-    return RS485Send(motor->rs485,&motor->send_pack_buffer,sizeof(GOMotor_SendPack_t),2);
+    return RS485Send(motor->rs485,(uint8_t *)&motor->send_pack_buffer,sizeof(GOMotor_SendPack_t),2);
 }
 
 uint32_t GoMotorRecv(GO_MotorHandle_t *motor)
