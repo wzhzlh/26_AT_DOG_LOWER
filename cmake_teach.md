@@ -15,7 +15,7 @@
 | **CMake** | 构建系统**生成器** | 用 `CMakeLists.txt` 描述"有哪些源文件、头文件路径、宏、链接选项"，生成底层构建工具的脚本 | 顶层 `CMakeLists.txt` + `cmake/stm32cubemx/CMakeLists.txt` |
 | **Ninja** | 构建**执行器** | 拿着 CMake 生成的 `build.ninja`，按依赖图并行地调用编译器/汇编器/链接器 | `CMakePresets.json` 里 `"generator": "Ninja"` |
 | **Arm GCC** | **交叉编译器/链接器** | `arm-none-eabi-gcc` 把 `.c/.s` 编译成 ARM 机器码，最终链接成 `.elf` | `cmake/gcc-arm-none-eabi.cmake` 工具链文件 |
-| **OpenOCD** | 烧录/调试**服务端** | 通过调试探头（ST-Link/CMSIS-DAP/J-Link）的 **SWD** 接口把程序写进 Flash，并作为 GDB Server 供单步调试 | 本项目**尚未配置**（目前只有 MDK-ARM Keil 工程），见第五节 |
+| **OpenOCD** | 烧录/调试**服务端** | 通过调试探头（ST-Link/CMSIS-DAP/J-Link）的 **SWD** 接口把程序写进 Flash，并作为 GDB Server 供单步调试 | 已提供 J-Link SWD 配置与烧录脚本，见第五节 |
 
 数据流可以串成一条线：
 
@@ -35,7 +35,7 @@ main.c / freertos.c / MyLib/*.c / MyTask/*.c   （源码）
   目标板上电运行 + GDB 在线调试
 ```
 
-**为什么改用这套而不是 Keil？** 本项目同时保留了 `MDK-ARM/`（Keil 工程）和 CMake 两套构建。CMake + Ninja + Arm GCC 的优势是：跨平台（Linux/Windows/macOS 一致）、纯命令行可脚本化（适合 CI 自动化编译）、免费开源、编辑器（VS Code / CLion + clangd）索引体验好。Keil 的优势是图形化调试开箱即用。二者并不冲突，源码是同一份。
+**为什么采用这套构建？** 本项目统一使用 CMake + Ninja + Arm GCC：跨平台（Linux/Windows/macOS 一致）、纯命令行可脚本化（适合 CI 自动化编译）、免费开源，编辑器（VS Code / CLion + clangd）索引体验好。
 
 ---
 
@@ -170,9 +170,9 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
 **这也是为什么 `freertos.c` 里 `#include "app_main.h"` 之前会报错**：CubeMX 提供的 include 路径里没有 `MyTask/`，必须在顶层 `target_include_directories` 里补上。
 
-### 2.5 与 Keil 构建的差异
+### 2.5 链接脚本与内存布局
 
-`MDK-ARM/` 下的 `.uvprojx` 是 Keil 的工程描述，编译器是 `armclang`，链接脚本是 `RAM_DMA.sct`（ARM 的散射加载文件格式）。而 CMake 这套用的是 GCC 的 `.ld` 链接脚本（`STM32H723xG_flash.ld`）。两者是**两套独立的构建描述**，共用同一份 C 源码，因此源码里要注意可移植性（例如前面遇到的大小写敏感问题：Windows 下 `pid_old.h` 能匹配 `PID_old.h`，Linux 下不行）。
+CMake 使用 GCC 的 `.ld` 链接脚本 `STM32H723xG_flash.ld`，其中 DTCMRAM 放置普通变量和栈，D2 SRAM 的 `RAM_D2_485`、`RAM_D2_OTHER` 段专门放置 DMA 缓冲区；源码里通过 `__attribute__((section(...)))` 指定这些段。编写源码时注意工具链的可移植性，例如 Windows 下 `pid_old.h` 能匹配 `PID_old.h`，Linux 下则必须严格一致。
 
 ---
 
@@ -338,7 +338,7 @@ arm-none-eabi-gdb build/Debug/Dog_lower.elf \
 
 ---
 
-## 五、OpenOCD 配合 SWD 接口：本项目的下一个方向
+## 五、OpenOCD 配合 SWD 接口：本项目的烧录与调试
 
 ### 5.1 SWD 是什么，为什么用它
 
@@ -421,19 +421,22 @@ VS Code 用户可安装 **Cortex-Debug** 扩展，在 `launch.json` 里配置 `d
 
 ### 5.5 本项目现状
 
-当前仓库里**没有任何 OpenOCD 配置文件或 CMake flash 目标**：调试走的是 `MDK-ARM/` 下的 Keil 工程 + 商业调试器。若要把 OpenOCD 纳入本项目：
+当前仓库已提供 J-Link SWD 的 OpenOCD 配置 `openocd/jlink_swd.cfg` 和烧录脚本 `flash_jlink_swd.sh`，但顶层 `CMakeLists.txt` 未定义 CMake `flash` 目标。典型流程：
 
-1. 安装 OpenOCD（如 `sudo apt install openocd`），确认 `interface/` 和 `target/` 配置目录路径；
-2. 按 5.4 的方式把 `flash` 目标加入顶层 `CMakeLists.txt`（注意该文件是用户维护的，改它不会被 CubeMX 覆盖）；
-3. 若芯片 Flash 是双 Bank 或需要特定擦除算法，可在 `target/stm32h7x.cfg` 基础上调整；
-4. 把 `openocd.cfg` 等自定义配置纳入版本管理，但保留调试器相关的本地差异。
+```bash
+cmake --preset Debug
+cmake --build --preset Debug
+./flash_jlink_swd.sh
+```
+
+若希望把烧录集成进 CMake，可按 5.3 的方式在顶层 `CMakeLists.txt` 添加 `flash` 目标；其他调试探头则替换 `openocd/` 下的接口配置。
 
 ---
 
 ## 六、常见坑（均来自本项目真实经历）
 
 1. **构建目录不存在**：报 `.../build/Debug is not a directory` → 先 `cmake --preset Debug` 配置，再 build。
-2. **Linux 大小写敏感**：`#include "pid_old.h"` 找不到实际文件 `PID_old.h`；`#include "freertos.h"` 找不到 `FreeRTOS.h`。Windows/Keil 下不区分大小写所以能过，Linux 下必须严格一致。
+2. **Linux 大小写敏感**：`#include "pid_old.h"` 找不到实际文件 `PID_old.h`；`#include "freertos.h"` 找不到 `FreeRTOS.h`。Windows 下不区分大小写所以能过，Linux 下必须严格一致。
 3. **`undefined reference`**：链接阶段才暴露，例如 `taskEX15IT_CRITICAL()` 是 `taskEXIT_CRITICAL()` 的笔误。这类错误不是编译器问题，是符号定义缺失或拼写不一致。
 4. **头文件找不到但文件确实存在**：检查是否把目录加进了 `target_include_directories`，CubeMX 生成的 include 路径不会自动包含用户自己的 `MyLib/`、`MyTask/`。
 5. **改了源码但没重新编译**：确认改动的文件是否被列进了某个 `target_sources()`；CMake 只会编译它知道的源文件。

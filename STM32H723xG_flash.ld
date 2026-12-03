@@ -230,7 +230,7 @@ SECTIONS
   PROVIDE( __bss_start = __tbss_start );
   PROVIDE( __bss_size = __bss_end - __bss_start );
 
-  /* D2 SRAM DMA buffers, matching RAM_D2_485/RAM_D2_OTHER in RAM_DMA.sct */
+  /* D2 SRAM DMA buffers placed in RAM_D2_485/RAM_D2_OTHER sections */
   .ram_d2 (NOLOAD) : ALIGN(32)
   {
     . = ALIGN(32);
